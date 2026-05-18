@@ -93,6 +93,33 @@ python3 -m http.server 8000
 - **Light + dark mode.** Use `prefers-color-scheme` so the artifact reads
   well wherever it's opened.
 
+## Design tokens
+
+Every artifact ships with the same palette and typography so the gallery feels
+like one site. The palette is taken from Anthropic's
+[brand guidelines](https://github.com/anthropics/skills/blob/main/skills/brand-guidelines/SKILL.md).
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#faf9f5` | `#141413` | Page background |
+| `--fg` | `#141413` | `#faf9f5` | Body text |
+| `--muted` | `#6e6c63` | `#b0aea5` | Captions, meta, labels |
+| `--border` | `#e8e6dc` | `#2a2925` | Hairlines, card edges |
+| `--tag` | `#e8e6dc` | `#2a2925` | Subtle backgrounds |
+| `--accent` (orange) | `#d97757` | `#d97757` | Primary accent |
+| accent-2 (blue) | `#6a9bcc` | `#6a9bcc` | Secondary accent |
+| accent-3 (green) | `#788c5d` | `#788c5d` | Tertiary accent |
+
+Accents rotate orange → blue → green across category sections on the gallery
+landing page, matching the brand-guideline convention for non-text shapes.
+
+Typography: **Poppins** for headings and UI labels, **Lora** for body. Both
+are loaded from Google Fonts with `Arial` and `Georgia` system fallbacks, so
+artifacts still render cleanly offline.
+
+When prompting Claude for a new artifact, mention "match the existing palette
+and typography" and pass one of the existing artifacts as a style reference.
+
 ## Caveats
 
 - **Diffs are noisy.** HTML diffs in PR review are harder to read than
