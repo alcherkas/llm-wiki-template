@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PR walkthrough — Add backpressure to event stream</title>
+  <style>
+    :root {
+      --bg: #fafaf9; --fg: #1c1917; --muted: #57534e; --card: #ffffff;
+      --border: #e7e5e4; --accent: #4338ca; --tag: #f5f5f4;
+      --add-bg: #dcfce7; --add-fg: #166534;
+      --del-bg: #fee2e2; --del-fg: #991b1b;
+      --info: #2563eb; --warn: #ca8a04; --crit: #dc2626; --note: #6b7280;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0a09; --fg: #fafaf9; --muted: #a8a29e; --card: #1c1917;
+        --border: #292524; --accent: #818cf8; --tag: #292524;
+        --add-bg: #14532d; --add-fg: #bbf7d0;
+        --del-bg: #7f1d1d; --del-fg: #fecaca;
+        --info: #60a5fa; --warn: #facc15; --crit: #f87171; --note: #9ca3af;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--fg); background: var(--bg);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+    aside {
+      position: sticky; top: 1.5rem; align-self: start;
+      font-size: 0.92rem;
+    }
+    aside h4 {
+      text-transform: uppercase; letter-spacing: 0.12em;
+      font-size: 0.72rem; color: var(--muted); margin: 0 0 0.6rem;
+    }
+    aside ol { list-style: none; padding: 0; margin: 0; }
+    aside li { padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+    aside li:last-child { border-bottom: 0; }
+    aside a { color: var(--muted); text-decoration: none; }
+    aside a:hover { color: var(--fg); }
+    main { min-width: 0; }
+    h1 {
+      font-size: 1.9rem; margin: 0 0 0.3rem; letter-spacing: -0.02em;
+    }
+    .meta { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .summary {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 2rem;
+    }
+    .summary p { margin: 0 0 0.5rem; }
+    .summary p:last-child { margin-bottom: 0; }
+    h2 {
+      font-size: 1.2rem; margin: 2rem 0 0.75rem;
+      padding-bottom: 0.4rem; border-bottom: 1px solid var(--border);
+    }
+    .filehead {
+      background: var(--tag);
+      border: 1px solid var(--border);
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      padding: 0.5rem 0.85rem;
+      font: 0.85rem ui-monospace, "SF Mono", Menlo, monospace;
+      color: var(--muted);
+    }
+    .diff {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .diff-row {
+      display: grid;
+      grid-template-columns: 48px 48px 1fr 220px;
+      font: 0.85rem/1.55 ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    .ln { color: var(--muted); text-align: right; padding: 0 0.5rem; user-select: none; opacity: 0.7; }
+    .src { padding: 0 0.6rem; white-space: pre; overflow-x: auto; }
+    .ann {
+      padding: 0.15rem 0.6rem;
+      border-left: 1px solid var(--border);
+      font-family: -apple-system, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .diff-row.add { background: var(--add-bg); color: var(--add-fg); }
+    .diff-row.del { background: var(--del-bg); color: var(--del-fg); }
+    .diff-row.ctx { color: var(--fg); }
+    .badge {
+      display: inline-block; padding: 0 0.4rem; border-radius: 3px;
+      font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge.info { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); }
+    .badge.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+    .badge.crit { background: color-mix(in srgb, var(--crit) 18%, transparent); color: var(--crit); }
+    .badge.note { background: color-mix(in srgb, var(--note) 18%, transparent); color: var(--note); }
+    .back {
+      display: inline-block; color: var(--muted); text-decoration: none;
+      font-size: 0.9rem; margin-bottom: 1rem;
+    }
+    .back:hover { color: var(--fg); }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; }
+      .diff-row { grid-template-columns: 36px 36px 1fr; }
+      .ann { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+
+    <aside>
+      <h4>Files changed (3)</h4>
+      <ol>
+        <li><a href="#stream-ts">stream.ts</a></li>
+        <li><a href="#buffer-ts">buffer.ts</a></li>
+        <li><a href="#stream-test-ts">stream.test.ts</a></li>
+      </ol>
+      <h4 style="margin-top:1.25rem">Findings</h4>
+      <ol>
+        <li><span class="badge crit">Critical</span> 1</li>
+        <li><span class="badge warn">Warn</span> 2</li>
+        <li><span class="badge info">Info</span> 3</li>
+      </ol>
+    </aside>
+
+    <main>
+      <a class="back" href="../../index.html">&larr; Back to gallery</a>
+
+      <h1>Add backpressure to event stream</h1>
+      <p class="meta">PR #482 &middot; +84 / &minus;19 across 3 files &middot; Reviewer focus: streaming/backpressure logic</p>
+
+      <div class="summary">
+        <p><strong>What this PR does.</strong> Adds a high-watermark/low-watermark
+        pair to the event stream so a slow consumer can pause the producer instead
+        of unbounded buffering. Producer pauses at 1,000 buffered events, resumes at 200.</p>
+        <p><strong>Where to look first.</strong> The watermark logic in
+        <code>buffer.ts</code>. Tests cover normal flow and pause/resume, but the
+        <em>error</em> path during pause is not covered.</p>
+      </div>
+
+      <h2 id="stream-ts">stream.ts</h2>
+      <div class="filehead">src/stream.ts &middot; +21 &minus;6</div>
+      <div class="diff">
+        <div class="diff-row ctx"><div class="ln">42</div><div class="ln">42</div><div class="src">export class EventStream {</div><div class="ann"></div></div>
+        <div class="diff-row ctx"><div class="ln">43</div><div class="ln">43</div><div class="src">  private buf = new Buffer();</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">44</div><div class="src">  private paused = false;</div><div class="ann"><span class="badge info">info</span> single source of truth</div></div>
+        <div class="diff-row ctx"><div class="ln">44</div><div class="ln">45</div><div class="src">  push(e: Event) {</div><div class="ann"></div></div>
+        <div class="diff-row del"><div class="ln">45</div><div class="ln"></div><div class="src">    this.buf.add(e);</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">46</div><div class="src">    if (this.paused) throw new BackpressureError();</div><div class="ann"><span class="badge crit">critical</span> throws if caller doesn&apos;t check first; consider returning false</div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">47</div><div class="src">    this.buf.add(e);</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">48</div><div class="src">    if (this.buf.size &gt; HIGH) this.pause();</div><div class="ann"><span class="badge info">info</span> watermark check</div></div>
+      </div>
+
+      <h2 id="buffer-ts">buffer.ts</h2>
+      <div class="filehead">src/buffer.ts &middot; +52 &minus;9</div>
+      <div class="diff">
+        <div class="diff-row add"><div class="ln"></div><div class="ln">12</div><div class="src">const HIGH = 1000;</div><div class="ann"><span class="badge warn">warn</span> magic numbers &mdash; move to config</div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">13</div><div class="src">const LOW = 200;</div><div class="ann"><span class="badge warn">warn</span> as above</div></div>
+        <div class="diff-row ctx"><div class="ln">14</div><div class="ln">14</div><div class="src"></div><div class="ann"></div></div>
+        <div class="diff-row ctx"><div class="ln">15</div><div class="ln">15</div><div class="src">export class Buffer {</div><div class="ann"></div></div>
+        <div class="diff-row ctx"><div class="ln">16</div><div class="ln">16</div><div class="src">  private items: Event[] = [];</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">17</div><div class="src">  private listeners = new Set&lt;() =&gt; void&gt;();</div><div class="ann"><span class="badge info">info</span> drain callbacks</div></div>
+        <div class="diff-row ctx"><div class="ln">17</div><div class="ln">18</div><div class="src">  add(e: Event) { this.items.push(e); }</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">19</div><div class="src">  take() {</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">20</div><div class="src">    const e = this.items.shift();</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">21</div><div class="src">    if (this.items.length &lt; LOW) this.listeners.forEach(f =&gt; f());</div><div class="ann"><span class="badge note">note</span> fires sync; ok for small N</div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">22</div><div class="src">    return e;</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">23</div><div class="src">  }</div><div class="ann"></div></div>
+      </div>
+
+      <h2 id="stream-test-ts">stream.test.ts</h2>
+      <div class="filehead">src/stream.test.ts &middot; +11 &minus;4</div>
+      <div class="diff">
+        <div class="diff-row add"><div class="ln"></div><div class="ln">88</div><div class="src">test(&quot;pauses past high watermark&quot;, () =&gt; { /* ... */ });</div><div class="ann"></div></div>
+        <div class="diff-row add"><div class="ln"></div><div class="ln">89</div><div class="src">test(&quot;resumes below low watermark&quot;, () =&gt; { /* ... */ });</div><div class="ann"></div></div>
+        <div class="diff-row ctx"><div class="ln">90</div><div class="ln">90</div><div class="src">// missing: error path during pause</div><div class="ann"><span class="badge warn">warn</span> no test for thrown BackpressureError</div></div>
+      </div>
+
+      <h2>Recommendation</h2>
+      <p>
+        Address the critical first &mdash; throwing from <code>push</code> couples
+        every caller to backpressure handling. A boolean return (<code>true</code>
+        if accepted, <code>false</code> if would-block) gives callers a clean
+        decision point, and a <code>drained</code> event covers the resume signal.
+      </p>
+    </main>
+
+  </div>
+</body>
+</html>

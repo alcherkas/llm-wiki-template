@@ -1,108 +1,113 @@
-# LLM Wiki Template
+# LLM HTML Wiki Template
 
-A template repository for shipping a visualization-rich knowledge wiki to
-GitHub Pages. Drop Markdown into `docs/`, push to `main`, and get a polished,
-searchable, dark-mode site with native diagrams, charts, mind maps, grid cards,
-and per-reader progress tracking.
+A GitHub Pages template for hosting a gallery of **self-contained HTML
+artifacts** you prompt Claude to generate. Built around the workflow described
+in [@trq212's post on HTML over Markdown](https://x.com/trq212/status/2052809885763747935)
+and modeled on the reference gallery at
+<https://thariqs.github.io/html-effectiveness/>.
 
-## Stack
+There is no SSG, no build step, no Python deps. You push HTML files to `main`,
+GitHub Pages serves them.
 
-- **[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/)** — the
-  static site generator. Markdown-first, no JSX, no Vue.
-- **GitHub Pages** — hosting (free, auto-HTTPS).
-- **GitHub Actions** — build and deploy via `actions/deploy-pages@v4`.
+## Why HTML, not Markdown
 
-## What you get
+Once Claude is the one writing, Markdown becomes restrictive. HTML carries
+tables, CSS, SVG, inline `<script>`, animations, and interactive controls — and
+renders anywhere a browser does. Read the [full argument](https://x.com/trq212/status/2052809885763747935);
+the short version is that you'll actually read what Claude produces, your
+colleagues will too, and you can interact with it (sliders, copy-as-JSON
+buttons) instead of just consuming it.
 
-- Light/dark mode (system-aware)
-- Instant-loading SPA-style navigation
-- Full-text client-side search
-- Mobile-responsive layout
-- Native Mermaid: flowcharts, sequence, pie, mindmap, timeline, gantt, sankey,
-  ER, state, class, gitGraph, quadrant, architecture
-- Chart.js, ApexCharts, Markmap preloaded — add ECharts, D3, Plotly with one
-  line in `mkdocs.yml`
-- Grid card layouts for link collections / dashboards
-- Admonitions (`note`, `tip`, `warning`, `danger`, `abstract`, …)
-- Content tabs for code/language alternatives
-- Task lists with `localStorage`-persisted progress per reader
-- Code copy buttons, syntax highlighting, line anchors
-- "Edit on GitHub" links on every page
-
-## Quick start
-
-1. **Use this template** (button at the top of the repo) or fork it.
-2. Edit `mkdocs.yml`:
-   - `site_name` — display title
-   - `site_url` — must match your deployed URL, e.g.
-     `https://YOUR-USER.github.io/YOUR-REPO/`
-   - `repo_url`, `repo_name` — your repo on GitHub
-   - `nav:` — your page tree
-3. Replace the contents of `docs/` with your own Markdown.
-4. Push to `main`.
-5. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-6. The workflow at `.github/workflows/deploy.yml` runs and prints the URL.
-
-## Local preview
-
-```bash
-pip install -r requirements.txt
-mkdocs serve
-# open http://127.0.0.1:8000
-```
-
-Hot reload on save.
-
-## Repository layout
+## What's in here
 
 ```
 .
-├── .github/workflows/deploy.yml   GitHub Pages deploy workflow
-├── docs/
-│   ├── index.md                   Landing page (grid cards)
-│   ├── topic-1/                   Replace with your own sections
-│   ├── topic-2/
-│   ├── examples/                  Diagrams, charts, mind maps
-│   ├── stylesheets/extra.css      Custom CSS
-│   └── javascripts/
-│       ├── charts.js              Chart.js / ApexCharts bootstrappers
-│       └── progress.js            Persists task-list checkboxes per reader
-├── mkdocs.yml                     Theme, nav, extensions, extra_js/css
-├── requirements.txt               Python deps
+├── index.html                                     Gallery landing page
+├── artifacts/
+│   ├── specs/implementation-plan.html             Example: planning artifact
+│   ├── code-review/pr-walkthrough.html            Example: PR walkthrough
+│   ├── design/button-prototype.html               Example: design with sliders
+│   ├── reports/rate-limiter-explainer.html        Example: research explainer
+│   └── editors/ticket-triage.html                 Example: throwaway editor
+├── prompts/                                       Copy-pasteable starter prompts
+│   ├── spec.md
+│   ├── code-review.md
+│   ├── design.md
+│   ├── report.md
+│   └── editor.md
+├── README.md
+├── LICENSE
 └── .gitignore
 ```
 
-## Gotchas
+Each artifact is a single self-contained HTML file: inline CSS, inline JS,
+inline SVG, no external dependencies. Open one directly in a browser — no
+server needed.
 
-- `site_url` must match the deployed URL. For project pages this is
-  `https://YOUR-USER.github.io/YOUR-REPO/`. Skip it and canonical URLs +
-  social cards break.
-- Pages source must be **GitHub Actions** (not "Deploy from a branch").
-- Workflow permissions `pages: write` and `id-token: write` are mandatory.
-- Bootstrap JS charts with `document$.subscribe(() => { ... })`, never
-  `DOMContentLoaded` — Material's instant navigation reuses the page.
-- Mermaid pie / mindmap / gantt don't auto-inherit Material's palette. Prepend
-  `%%{init: {'theme':'base','themeVariables':{...}}}%%` if colors matter.
-- Keep `mkdocs build --strict` on — fails the build on broken links.
+## Quick start
+
+1. Use this repo as a template (or fork it).
+2. Open `index.html` locally to preview the gallery.
+3. Enable GitHub Pages: **Settings → Pages → Source: "Deploy from a branch" →
+   Branch: `main` → Folder: `/ (root)` → Save**.
+4. Push to `main`. Pages publishes at `https://<user>.github.io/<repo>/`.
+
+## Adding an artifact
+
+1. Pick a category. Open the matching prompt in `prompts/`.
+2. Copy the prompt and run it in Claude Code (or Claude on the web). Adjust to
+   your actual task.
+3. Save Claude's HTML output as
+   `artifacts/<category>/<short-name>.html`.
+4. Add a card to `index.html` linking to the new file. (Copy an existing card
+   block and adjust the title, description, and SVG thumbnail.)
+5. Commit and push. The deployed URL is your shareable link.
+
+For local preview while editing:
+
+```bash
+python3 -m http.server 8000
+# open http://localhost:8000/
+```
+
+## The categories
+
+| Category | When | Reference |
+|---|---|---|
+| Specs, Planning & Exploration | Brainstorm options, write an implementation plan with mockups | [`prompts/spec.md`](prompts/spec.md) |
+| Code Review & Understanding | Annotated PR walkthroughs, subsystem deep-dives | [`prompts/code-review.md`](prompts/code-review.md) |
+| Design & Prototypes | Sketch UI with live tunable parameters | [`prompts/design.md`](prompts/design.md) |
+| Reports, Research & Learning | Synthesize across sources into a readable explainer | [`prompts/report.md`](prompts/report.md) |
+| Custom Editing Interfaces | Throwaway editors with export buttons | [`prompts/editor.md`](prompts/editor.md) |
+
+## Conventions
+
+- **One file per artifact.** No shared CSS, no shared JS. Each file is
+  portable on its own — copy it anywhere, upload it to S3, attach it to an
+  email; it still works.
+- **No CDN dependencies in artifacts.** The post emphasizes shareable,
+  self-contained outputs. CDNs go down; inlined `<style>` and `<script>` do
+  not.
+- **Always include an export.** For any artifact with interaction, end with
+  a button that copies the result as JSON, Markdown, or a Claude prompt.
+- **Light + dark mode.** Use `prefers-color-scheme` so the artifact reads
+  well wherever it's opened.
+
+## Caveats
+
+- **Diffs are noisy.** HTML diffs in PR review are harder to read than
+  Markdown. Accept this; the readability win on the artifact side is bigger.
+- **Generation takes longer.** Claude takes 2–4× longer to produce HTML than
+  Markdown. Worth it.
+- **No search across artifacts.** The gallery uses cmd-F. If your wiki grows
+  past ~50 artifacts and you need real search, that's the point to graduate
+  to an SSG — but most uses don't get there.
 
 ## Going further
 
-- **Versioned docs:** [`mike`](https://github.com/jimporter/mike)
-- **API docs from code:** [`mkdocstrings`](https://mkdocstrings.github.io/)
-- **i18n:** built-in `i18n` plugin
-- **PDF export:** `mkdocs-with-pdf` or `mkdocs-print-site-plugin`
-- **Charts from data:** `mkdocs-charts-plugin` (Vega-Lite from JSON/CSV)
-- **Diagrams from text files:** `mkdocs-drawio` or `kroki`
-- **Comments:** [Giscus](https://giscus.app/) (GitHub Discussions-backed)
-- **Search at scale:** swap built-in lunr for
-  [Algolia DocSearch](https://docsearch.algolia.com/) (free for OSS)
-
-## References
-
-- [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
-- [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/)
-- [`actions/deploy-pages`](https://github.com/actions/deploy-pages)
-- [Mermaid syntax](https://mermaid.js.org/syntax/)
-- [Markmap](https://markmap.js.org/)
-- [Chart.js](https://www.chartjs.org/docs/)
-- [ApexCharts](https://apexcharts.com/docs/)
+- The [`frontend-design` Claude Code plugin](https://docs.claude.com/) helps
+  Claude produce visually polished HTML by default.
+- Maintain a `design-system.html` file in your repo and reference it in
+  prompts to keep your gallery's style consistent.
+- For shareable but not-public artifacts, swap GitHub Pages for an S3 bucket
+  with a CloudFront distribution — same workflow, different host.

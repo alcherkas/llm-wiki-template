@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LLM HTML Wiki</title>
+  <meta name="description" content="A gallery of HTML artifacts you prompt Claude to generate.">
+  <style>
+    :root {
+      --bg: #fafaf9;
+      --fg: #1c1917;
+      --muted: #57534e;
+      --card: #ffffff;
+      --border: #e7e5e4;
+      --accent: #4338ca;
+      --accent-fg: #ffffff;
+      --tag: #f5f5f4;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0a09;
+        --fg: #fafaf9;
+        --muted: #a8a29e;
+        --card: #1c1917;
+        --border: #292524;
+        --accent: #818cf8;
+        --accent-fg: #0c0a09;
+        --tag: #292524;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--fg);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 4rem 1.5rem 6rem; }
+    header.hero { margin-bottom: 4rem; }
+    .eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.1;
+      margin: 0 0 1rem;
+      letter-spacing: -0.02em;
+    }
+    .lede {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 60ch;
+      margin: 0 0 1.5rem;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .meta-row a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--border); }
+    .meta-row a:hover { color: var(--fg); }
+    section.category { margin-top: 3.5rem; }
+    .cat-head {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .cat-head h2 {
+      font-size: 1.4rem;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .cat-head .cat-tag {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .cat-desc { color: var(--muted); margin: 0 0 1.5rem; max-width: 70ch; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      color: inherit;
+      text-decoration: none;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      text-decoration: none;
+    }
+    .card-thumb {
+      height: 96px;
+      margin-bottom: 0.9rem;
+      border-radius: 8px;
+      background: var(--tag);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .card-thumb svg { width: 100%; height: 100%; display: block; }
+    .card h3 { font-size: 1rem; margin: 0 0 0.35rem; letter-spacing: -0.005em; }
+    .card p { color: var(--muted); margin: 0; font-size: 0.92rem; }
+    footer {
+      margin-top: 5rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    footer p { max-width: 60ch; }
+    code {
+      background: var(--tag);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font: 0.88em ui-monospace, "SF Mono", Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="hero">
+      <div class="eyebrow">LLM HTML Wiki</div>
+      <h1>A gallery of artifacts you prompt Claude to generate.</h1>
+      <p class="lede">
+        Markdown is restrictive once the agent is doing the writing. HTML carries
+        far more &mdash; tables, CSS, SVG, scripts, animations, interactive controls &mdash;
+        and renders anywhere a browser does. This site collects example artifacts
+        per use case so you can see the pattern before prompting your own.
+      </p>
+      <div class="meta-row">
+        <span>Inspired by <a href="https://x.com/trq212/status/2052809885763747935">@trq212&apos;s post on HTML over Markdown</a></span>
+        <span><a href="https://thariqs.github.io/html-effectiveness/">Reference gallery</a></span>
+        <span><a href="prompts/">Starter prompts</a></span>
+      </div>
+    </header>
+
+    <section class="category">
+      <div class="cat-head">
+        <h2>Specs, Planning &amp; Exploration</h2>
+        <span class="cat-tag">01</span>
+      </div>
+      <p class="cat-desc">
+        Instead of a flat Markdown plan, ask Claude to spin up a web of HTML files &mdash;
+        side-by-side options, mockups, data flow diagrams, annotated code snippets.
+        Hand them back to a fresh session for implementation.
+      </p>
+      <div class="grid">
+        <a class="card" href="artifacts/specs/implementation-plan.html">
+          <div class="card-thumb">
+            <svg viewBox="0 0 200 96" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10"  y="20" width="40" height="56" rx="4" fill="#4338ca" opacity="0.85"/>
+              <rect x="60"  y="20" width="40" height="56" rx="4" fill="#4338ca" opacity="0.55"/>
+              <rect x="110" y="20" width="40" height="56" rx="4" fill="#4338ca" opacity="0.35"/>
+              <rect x="160" y="20" width="30" height="56" rx="4" fill="#4338ca" opacity="0.20"/>
+            </svg>
+          </div>
+          <h3>Implementation plan</h3>
+          <p>Data-flow diagram, mockup grid, annotated code, decisions sidebar.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="category">
+      <div class="cat-head">
+        <h2>Code Review &amp; Understanding</h2>
+        <span class="cat-tag">02</span>
+      </div>
+      <p class="cat-desc">
+        HTML beats the default GitHub diff view when you need annotations, severity
+        coding, or a focused walkthrough of a tricky section of a PR.
+      </p>
+      <div class="grid">
+        <a class="card" href="artifacts/code-review/pr-walkthrough.html">
+          <div class="card-thumb">
+            <svg viewBox="0 0 200 96" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0"  y="14" width="200" height="14" fill="#dcfce7"/>
+              <rect x="0"  y="30" width="200" height="14" fill="#dcfce7"/>
+              <rect x="0"  y="46" width="200" height="14" fill="#fee2e2"/>
+              <rect x="0"  y="62" width="200" height="14" fill="#fee2e2"/>
+              <rect x="0"  y="78" width="200" height="14" fill="#dcfce7"/>
+              <circle cx="184" cy="53" r="5" fill="#dc2626"/>
+            </svg>
+          </div>
+          <h3>PR walkthrough</h3>
+          <p>Unified diff with margin annotations, severity badges, sticky TOC.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="category">
+      <div class="cat-head">
+        <h2>Design &amp; Prototypes</h2>
+        <span class="cat-tag">03</span>
+      </div>
+      <p class="cat-desc">
+        Sketch UI in HTML, then translate to your real surface. Sliders and knobs
+        let you tune parameters and copy them back into Claude.
+      </p>
+      <div class="grid">
+        <a class="card" href="artifacts/design/button-prototype.html">
+          <div class="card-thumb">
+            <svg viewBox="0 0 200 96" xmlns="http://www.w3.org/2000/svg">
+              <rect x="55" y="32" width="90" height="32" rx="16" fill="#7c3aed"/>
+              <line x1="20" y1="78" x2="180" y2="78" stroke="#a8a29e" stroke-width="2"/>
+              <circle cx="80" cy="78" r="5" fill="#4338ca"/>
+            </svg>
+          </div>
+          <h3>Button prototype</h3>
+          <p>Animated button with live sliders &amp; copy-as-JSON.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="category">
+      <div class="cat-head">
+        <h2>Reports, Research &amp; Learning</h2>
+        <span class="cat-tag">04</span>
+      </div>
+      <p class="cat-desc">
+        Synthesize across code, git history, MCPs and the web into a single
+        readable explainer with SVG diagrams. Easy to send to leadership or
+        attach to a PR.
+      </p>
+      <div class="grid">
+        <a class="card" href="artifacts/reports/rate-limiter-explainer.html">
+          <div class="card-thumb">
+            <svg viewBox="0 0 200 96" xmlns="http://www.w3.org/2000/svg">
+              <rect x="60" y="20" width="80" height="56" rx="4" fill="none" stroke="#4338ca" stroke-width="2"/>
+              <rect x="60" y="44" width="80" height="32" fill="#818cf8" opacity="0.5"/>
+              <circle cx="40" cy="30" r="4" fill="#4338ca"/>
+              <circle cx="30" cy="48" r="4" fill="#4338ca"/>
+              <circle cx="40" cy="64" r="4" fill="#4338ca"/>
+              <path d="M165 48 L185 48" stroke="#dc2626" stroke-width="2" marker-end="url(#a)"/>
+              <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#dc2626"/></marker></defs>
+            </svg>
+          </div>
+          <h3>Rate-limiter explainer</h3>
+          <p>Animated SVG token bucket, annotated code, gotchas section.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="category">
+      <div class="cat-head">
+        <h2>Custom Editing Interfaces</h2>
+        <span class="cat-tag">05</span>
+      </div>
+      <p class="cat-desc">
+        Throwaway editors for things that are painful to express in a text box.
+        Always export with a &ldquo;copy as JSON&rdquo; or &ldquo;copy as prompt&rdquo; button so the
+        result is portable.
+      </p>
+      <div class="grid">
+        <a class="card" href="artifacts/editors/ticket-triage.html">
+          <div class="card-thumb">
+            <svg viewBox="0 0 200 96" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6"   y="14" width="42" height="68" rx="4" fill="#4338ca" opacity="0.85"/>
+              <rect x="54"  y="14" width="42" height="68" rx="4" fill="#4338ca" opacity="0.55"/>
+              <rect x="102" y="14" width="42" height="68" rx="4" fill="#4338ca" opacity="0.35"/>
+              <rect x="150" y="14" width="42" height="68" rx="4" fill="#4338ca" opacity="0.20"/>
+              <rect x="12"  y="22" width="30" height="10" fill="#ffffff" opacity="0.85"/>
+              <rect x="12"  y="36" width="30" height="10" fill="#ffffff" opacity="0.85"/>
+              <rect x="60"  y="22" width="30" height="10" fill="#ffffff" opacity="0.85"/>
+            </svg>
+          </div>
+          <h3>Ticket triage</h3>
+          <p>Drag-and-drop kanban with copy-as-Markdown export.</p>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Add your own: copy a prompt from <a href="prompts/">prompts/</a>, run it in
+        Claude Code, save the resulting HTML into the matching
+        <code>artifacts/&lt;category&gt;/</code> folder, then add a card to this
+        <code>index.html</code>. Commit and push &mdash; the URL on GitHub Pages
+        becomes your shareable link. See the <a href="https://github.com/alcherkas/llm-wiki-template/blob/main/README.md">README</a>
+        for setup.
+      </p>
+    </footer>
+
+  </div>
+</body>
+</html>

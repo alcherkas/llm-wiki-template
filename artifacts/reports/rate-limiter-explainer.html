@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>How our rate limiter works</title>
+  <style>
+    :root {
+      --bg: #fafaf9; --fg: #1c1917; --muted: #57534e; --card: #ffffff;
+      --border: #e7e5e4; --accent: #4338ca; --tag: #f5f5f4;
+      --good: #16a34a; --bad: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0a09; --fg: #fafaf9; --muted: #a8a29e; --card: #1c1917;
+        --border: #292524; --accent: #818cf8; --tag: #292524;
+        --good: #4ade80; --bad: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--fg); background: var(--bg);
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+    .back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 0.9rem; margin-bottom: 1rem; }
+    .back:hover { color: var(--fg); }
+    h1 { font-size: 2rem; margin: 0 0 0.4rem; letter-spacing: -0.02em; }
+    .lede { color: var(--muted); margin: 0 0 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; letter-spacing: -0.01em; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+    p { margin: 0 0 1rem; }
+    .diagram {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 1.25rem 0 1.5rem;
+    }
+    .diagram svg { width: 100%; height: auto; display: block; }
+    .legend {
+      margin-top: 1rem;
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 0.7rem; height: 0.7rem;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+      vertical-align: 0;
+    }
+    .legend .tok::before { background: var(--accent); }
+    .legend .req-ok::before { background: var(--good); }
+    .legend .req-no::before { background: var(--bad); }
+    pre.code {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font: 0.88rem/1.55 ui-monospace, "SF Mono", Menlo, monospace;
+      margin: 1rem 0 0.4rem;
+    }
+    .code-annot {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0 0 1.5rem;
+      padding-left: 1rem;
+      border-left: 2px solid var(--border);
+    }
+    details.gotcha {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.6rem 0;
+    }
+    details.gotcha summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+    }
+    details.gotcha summary::before {
+      content: "▸ ";
+      color: var(--muted);
+      display: inline-block;
+      width: 1rem;
+      transition: transform 0.15s ease;
+    }
+    details.gotcha[open] summary::before { content: "▾ "; }
+    details.gotcha p { margin: 0.6rem 0 0; }
+    .controls { margin-top: 1rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      font: 500 0.9rem -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+    button:hover { filter: brightness(1.08); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../index.html">&larr; Back to gallery</a>
+
+    <h1>How our rate limiter works</h1>
+    <p class="lede">
+      A token-bucket explainer, optimized for someone reading this once. Animated
+      diagram, the three key code paths, and the gotchas at the bottom.
+    </p>
+
+    <h2>The mental model</h2>
+    <p>
+      Each tenant has a bucket that holds up to <code>capacity</code> tokens.
+      Tokens drip in at <code>refillPerSecond</code>. Each incoming request
+      tries to take <code>cost</code> tokens. If there are enough, the request
+      is admitted; otherwise it&rsquo;s rejected with HTTP 429.
+    </p>
+
+    <div class="diagram">
+      <svg id="bucketSvg" viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg" aria-label="Token bucket diagram">
+        <!-- bucket walls -->
+        <path d="M 220 60 L 220 200 Q 220 220 240 220 L 360 220 Q 380 220 380 200 L 380 60"
+              fill="none" stroke="currentColor" stroke-width="2"/>
+        <!-- fill -->
+        <rect id="fill" x="221" y="120" width="158" height="98" fill="currentColor" opacity="0.18"/>
+        <!-- drip from top -->
+        <circle id="drop" cx="300" cy="20" r="5" fill="currentColor"/>
+        <!-- label -->
+        <text x="300" y="50" text-anchor="middle" fill="currentColor" font-size="13" opacity="0.7" font-family="-apple-system, sans-serif">refill</text>
+        <text x="300" y="245" text-anchor="middle" fill="currentColor" font-size="13" opacity="0.7" font-family="-apple-system, sans-serif">bucket</text>
+        <!-- incoming requests -->
+        <g id="reqs">
+          <circle cx="60" cy="140" r="8" fill="#16a34a" opacity="0">
+            <animate attributeName="cx" from="60" to="220" dur="2s" begin="0s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="2s" begin="0s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="60" cy="170" r="8" fill="#16a34a" opacity="0">
+            <animate attributeName="cx" from="60" to="220" dur="2s" begin="0.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="2s" begin="0.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="60" cy="110" r="8" fill="#dc2626" opacity="0">
+            <animate attributeName="cx" from="60" to="200" dur="1.6s" begin="1s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="1.6s" begin="1s" repeatCount="indefinite"/>
+            <animate attributeName="cy" values="110;110;90" keyTimes="0;0.8;1" dur="1.6s" begin="1s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <!-- outgoing arrow -->
+        <line x1="380" y1="140" x2="540" y2="140" stroke="currentColor" stroke-width="2" marker-end="url(#arrhead)"/>
+        <defs>
+          <marker id="arrhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <text x="460" y="130" text-anchor="middle" fill="currentColor" font-size="13" opacity="0.7" font-family="-apple-system, sans-serif">admit</text>
+        <!-- drip animation -->
+        <animate xlink:href="#drop"
+                 attributeName="cy" from="20" to="118" dur="1.2s" repeatCount="indefinite"/>
+        <animate xlink:href="#drop"
+                 attributeName="opacity" values="1;1;0" keyTimes="0;0.9;1" dur="1.2s" repeatCount="indefinite"/>
+      </svg>
+      <div class="legend">
+        <span class="tok">Tokens drip in</span>
+        <span class="req-ok">Admitted request</span>
+        <span class="req-no">Rejected (429)</span>
+      </div>
+      <div class="controls">
+        <button id="pauseDrip">Pause refill</button>
+        <button class="ghost" id="resumeDrip">Resume refill</button>
+      </div>
+    </div>
+
+    <h2>The three code paths</h2>
+
+    <p><strong>1. Take tokens on each request.</strong></p>
+    <pre class="code">function tryConsume(tenantId, cost = 1) {
+  const b = bucketFor(tenantId);
+  refill(b);
+  if (b.tokens &lt; cost) return false;
+  b.tokens -= cost;
+  return true;
+}</pre>
+    <div class="code-annot">
+      <code>refill</code> is called <em>before</em> the check so we don&apos;t
+      reject a request that would have succeeded had we updated first.
+    </div>
+
+    <p><strong>2. Lazy refill.</strong> We don&rsquo;t run a timer per tenant; we
+    compute elapsed time on access.</p>
+    <pre class="code">function refill(b) {
+  const now = Date.now();
+  const elapsed = (now - b.updatedAt) / 1000;
+  b.tokens = Math.min(b.capacity, b.tokens + elapsed * b.refillPerSecond);
+  b.updatedAt = now;
+}</pre>
+    <div class="code-annot">
+      <code>Math.min(capacity, ...)</code> is what makes this a bucket and not
+      an ever-growing counter. Idle tenants don&rsquo;t accumulate infinite credit.
+    </div>
+
+    <p><strong>3. The HTTP boundary.</strong></p>
+    <pre class="code">app.use((req, res, next) =&gt; {
+  if (!tryConsume(req.tenantId, req.cost ?? 1)) {
+    res.set("Retry-After", retryHint(req.tenantId));
+    return res.status(429).send({ error: "rate_limited" });
+  }
+  next();
+});</pre>
+    <div class="code-annot">
+      The <code>Retry-After</code> hint is computed from the bucket&apos;s refill
+      rate: <code>ceil(cost / refillPerSecond)</code>. Clients that respect it
+      back off cleanly.
+    </div>
+
+    <h2>Gotchas</h2>
+
+    <details class="gotcha">
+      <summary>Cost defaults are surprisingly important</summary>
+      <p>If a single endpoint costs 100 tokens but the default is 1, a misrouted
+      caller can drain a small bucket in one shot. Default-deny on cost: every
+      route declares its cost explicitly, or middleware throws.</p>
+    </details>
+
+    <details class="gotcha">
+      <summary>Clock skew between nodes will double-count</summary>
+      <p>If two nodes serve the same tenant and disagree on <code>now</code>,
+      lazy refill produces drift. Mitigate with a central store (Redis) for
+      <code>tokens</code> and <code>updatedAt</code>, atomic via Lua, or pin
+      tenants to one node.</p>
+    </details>
+
+    <details class="gotcha">
+      <summary>The first request after long idle is a freebie</summary>
+      <p>An idle tenant returns with a full bucket and can spike. Usually fine;
+      if not, cap the burst with a separate per-second short-window check on
+      top of the bucket.</p>
+    </details>
+
+    <details class="gotcha">
+      <summary>429 without Retry-After is hostile</summary>
+      <p>Clients that don&rsquo;t know when to retry hammer until they succeed,
+      which is exactly what we&rsquo;re trying to avoid. Always set it.</p>
+    </details>
+  </div>
+
+  <script>
+    // Pause/resume controls for the diagram animation (just a visual demo).
+    const svg = document.getElementById("bucketSvg");
+    document.getElementById("pauseDrip").addEventListener("click", () => svg.pauseAnimations?.());
+    document.getElementById("resumeDrip").addEventListener("click", () => svg.unpauseAnimations?.());
+  </script>
+</body>
+</html>
