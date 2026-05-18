@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Checkout button prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #faf9f5; --fg: #141413; --muted: #6e6c63; --card: #ffffff;
+      --border: #e8e6dc; --accent: #d97757; --tag: #e8e6dc;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413; --fg: #faf9f5; --muted: #b0aea5; --card: #141413;
+        --border: #2a2925; --accent: #d97757; --tag: #2a2925;
+      }
+    }
+    * { box-sizing: border-box; }
+    h1, h2, h3, h4, h5, h6 { font-family: "Poppins", Arial, "Helvetica Neue", sans-serif; font-weight: 600; letter-spacing: -0.015em; }
+    .eyebrow, .cat-head .cat-tag, .badge, .col-head h2, .filehead, button { font-family: "Poppins", Arial, sans-serif; }
+    html, body { margin: 0; }
+    body {
+      font: 16px/1.55 "Lora", Georgia, "Times New Roman", serif;
+      color: var(--fg); background: var(--bg);
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+    h1 { font-size: 1.9rem; margin: 0 0 0.3rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); margin: 0 0 2rem; }
+    .back {
+      display: inline-block; color: var(--muted); text-decoration: none;
+      font-size: 0.9rem; margin-bottom: 1rem;
+    }
+    .back:hover { color: var(--fg); }
+    .stage {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4rem 2rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .checkout-btn {
+      --duration: 600ms;
+      --hue: 270;
+      --easing: cubic-bezier(0.4, 0, 0.2, 1);
+      background: hsl(220, 90%, 56%);
+      color: white;
+      border: 0;
+      padding: 0.85rem 2.5rem;
+      border-radius: 999px;
+      font: 600 1rem -apple-system, sans-serif;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition:
+        background-color var(--duration) var(--easing),
+        transform calc(var(--duration) * 0.4) var(--easing);
+    }
+    .checkout-btn:hover { filter: brightness(1.05); }
+    .checkout-btn:active { transform: scale(0.97); }
+    .checkout-btn.playing {
+      background: hsl(var(--hue), 75%, 55%);
+    }
+    .checkout-btn.playing::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.45), transparent 60%);
+      animation: pulse var(--duration) var(--easing);
+    }
+    @keyframes pulse {
+      0%   { transform: scale(0.5); opacity: 0; }
+      40%  { transform: scale(1.0); opacity: 1; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: grid;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .control {
+      display: grid;
+      grid-template-columns: 110px 1fr 90px;
+      align-items: center;
+      gap: 1rem;
+    }
+    .control label { font-weight: 500; }
+    .control output {
+      font: 0.9rem ui-monospace, "SF Mono", Menlo, monospace;
+      color: var(--muted);
+      text-align: right;
+    }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    select {
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.3rem 0.5rem;
+      font: 0.9rem -apple-system, sans-serif;
+    }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    button.action {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font: 500 0.92rem -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    button.action.ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    button.action:hover { filter: brightness(1.08); }
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--fg);
+      color: var(--bg);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    pre.preview {
+      background: var(--tag);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font: 0.85rem ui-monospace, "SF Mono", Menlo, monospace;
+      overflow-x: auto;
+      margin: 1rem 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../index.html">&larr; Back to gallery</a>
+
+    <h1>Checkout button prototype</h1>
+    <p class="subtitle">Tune the play animation. Copy parameters when you&rsquo;re happy.</p>
+
+    <div class="stage">
+      <button id="btn" class="checkout-btn">Complete purchase</button>
+    </div>
+
+    <div class="controls">
+      <div class="control">
+        <label for="duration">Duration</label>
+        <input id="duration" type="range" min="100" max="2000" step="50" value="600">
+        <output id="durationOut">600 ms</output>
+      </div>
+      <div class="control">
+        <label for="hue">Target hue</label>
+        <input id="hue" type="range" min="0" max="360" step="1" value="270">
+        <output id="hueOut">270&deg;</output>
+      </div>
+      <div class="control">
+        <label for="easing">Easing</label>
+        <select id="easing">
+          <option value="cubic-bezier(0.4, 0, 0.2, 1)" selected>standard</option>
+          <option value="cubic-bezier(0, 0, 0.2, 1)">decelerate</option>
+          <option value="cubic-bezier(0.4, 0, 1, 1)">accelerate</option>
+          <option value="cubic-bezier(0.68, -0.55, 0.27, 1.55)">overshoot</option>
+          <option value="linear">linear</option>
+        </select>
+        <output></output>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="action" id="play">Play animation</button>
+      <button class="action ghost" id="copy">Copy parameters as JSON</button>
+      <button class="action ghost" id="copyPrompt">Copy as Claude prompt</button>
+    </div>
+
+    <pre class="preview" id="preview"></pre>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const btn       = document.getElementById("btn");
+    const duration  = document.getElementById("duration");
+    const hue       = document.getElementById("hue");
+    const easing    = document.getElementById("easing");
+    const durOut    = document.getElementById("durationOut");
+    const hueOut    = document.getElementById("hueOut");
+    const preview   = document.getElementById("preview");
+    const toast     = document.getElementById("toast");
+
+    function params() {
+      return {
+        durationMs: Number(duration.value),
+        targetHue: Number(hue.value),
+        easing: easing.value,
+      };
+    }
+
+    function apply() {
+      btn.style.setProperty("--duration", duration.value + "ms");
+      btn.style.setProperty("--hue", hue.value);
+      btn.style.setProperty("--easing", easing.value);
+      durOut.textContent = duration.value + " ms";
+      hueOut.textContent = hue.value + "°";
+      preview.textContent = JSON.stringify(params(), null, 2);
+    }
+
+    function play() {
+      btn.classList.remove("playing");
+      void btn.offsetWidth; // restart animation
+      btn.classList.add("playing");
+      setTimeout(() => btn.classList.remove("playing"), Number(duration.value));
+    }
+
+    function flashToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(flashToast._t);
+      flashToast._t = setTimeout(() => toast.classList.remove("show"), 1400);
+    }
+
+    duration.addEventListener("input", apply);
+    hue.addEventListener("input", apply);
+    easing.addEventListener("change", apply);
+    btn.addEventListener("click", play);
+    document.getElementById("play").addEventListener("click", play);
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(JSON.stringify(params(), null, 2));
+      flashToast("Parameters copied");
+    });
+
+    document.getElementById("copyPrompt").addEventListener("click", async () => {
+      const p = params();
+      const prompt =
+`Apply these checkout-button animation parameters to the React component:
+- duration: ${p.durationMs}ms
+- target hue (HSL): ${p.targetHue}
+- easing: ${p.easing}
+
+The starting background is hsl(220, 90%, 56%). On click, the button should
+transition to hsl(${p.targetHue}, 75%, 55%) over the duration with the given
+easing, plus a single radial pulse.`;
+      await navigator.clipboard.writeText(prompt);
+      flashToast("Prompt copied");
+    });
+
+    apply();
+  </script>
+</body>
+</html>

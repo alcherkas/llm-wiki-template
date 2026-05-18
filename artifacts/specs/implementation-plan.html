@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Implementation plan — Onboarding redesign</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #faf9f5; --fg: #141413; --muted: #6e6c63; --card: #ffffff;
+      --border: #e8e6dc; --accent: #d97757; --tag: #e8e6dc;
+      --good: #16a34a; --warn: #ca8a04; --bad: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413; --fg: #faf9f5; --muted: #b0aea5; --card: #141413;
+        --border: #2a2925; --accent: #d97757; --tag: #2a2925;
+        --good: #4ade80; --warn: #facc15; --bad: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    h1, h2, h3, h4, h5, h6 { font-family: "Poppins", Arial, "Helvetica Neue", sans-serif; font-weight: 600; letter-spacing: -0.015em; }
+    .eyebrow, .cat-head .cat-tag, .badge, .col-head h2, .filehead, button { font-family: "Poppins", Arial, sans-serif; }
+    html, body { margin: 0; }
+    body {
+      font: 16px/1.55 "Lora", Georgia, "Times New Roman", serif;
+      color: var(--fg); background: var(--bg);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 240px;
+      gap: 2.5rem;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+    nav.toc {
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+      font-size: 0.92rem;
+    }
+    nav.toc h4 {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 0 0 0.75rem;
+    }
+    nav.toc ol { list-style: none; padding: 0; margin: 0; }
+    nav.toc li { margin: 0.35rem 0; }
+    nav.toc a { color: var(--muted); text-decoration: none; }
+    nav.toc a:hover { color: var(--fg); }
+    aside.sidebar {
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      font-size: 0.92rem;
+    }
+    aside.sidebar h4 {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 0 0 0.6rem;
+    }
+    aside.sidebar ul { list-style: none; padding: 0; margin: 0; }
+    aside.sidebar li {
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    aside.sidebar li:last-child { border-bottom: 0; }
+    main { min-width: 0; }
+    h1 {
+      font-size: 2.25rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.25rem;
+    }
+    .subtitle { color: var(--muted); margin: 0 0 2rem; font-size: 1.05rem; }
+    h2 {
+      font-size: 1.35rem;
+      margin: 2.5rem 0 1rem;
+      letter-spacing: -0.01em;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+    p { margin: 0 0 1rem; }
+    .mockups {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .mockup {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+    .mockup-frame {
+      aspect-ratio: 3 / 4;
+      background: var(--tag);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      padding: 0.5rem;
+      gap: 0.35rem;
+      margin-bottom: 0.6rem;
+    }
+    .mock-bar { background: var(--accent); border-radius: 3px; opacity: 0.85; }
+    .mock-bar.short { width: 55%; height: 8px; }
+    .mock-bar.med { width: 78%; height: 8px; }
+    .mock-bar.long { width: 95%; height: 8px; opacity: 0.45; }
+    .mock-bar.btn { width: 50%; height: 18px; margin-top: auto; }
+    .mockup h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+    .mockup p { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .flow {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .flow svg { width: 100%; height: auto; display: block; }
+    pre.code {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font: 0.88rem/1.55 ui-monospace, "SF Mono", Menlo, monospace;
+      margin: 1rem 0;
+    }
+    .code-annot {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: -0.5rem 0 1.2rem;
+      padding-left: 1rem;
+      border-left: 2px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      margin-right: 0.5rem;
+    }
+    .badge.good { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+    .badge.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+    .badge.bad  { background: color-mix(in srgb, var(--bad)  18%, transparent); color: var(--bad);  }
+    .back {
+      display: inline-block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .back:hover { color: var(--fg); }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      nav.toc, aside.sidebar { position: static; }
+      .mockups { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+
+    <nav class="toc">
+      <h4>On this page</h4>
+      <ol>
+        <li><a href="#summary">Summary</a></li>
+        <li><a href="#mockups">Mockups</a></li>
+        <li><a href="#dataflow">Data flow</a></li>
+        <li><a href="#api">API changes</a></li>
+        <li><a href="#rollout">Rollout</a></li>
+        <li><a href="#risks">Risks</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <a class="back" href="../../index.html">&larr; Back to gallery</a>
+      <h1>Onboarding redesign</h1>
+      <p class="subtitle">Implementation plan &middot; Draft 1 &middot; Owner: you</p>
+
+      <section id="summary">
+        <h2>Summary</h2>
+        <p>
+          Replace the existing four-step modal onboarding with a single contextual
+          tour that surfaces inline as users encounter relevant features. Target a
+          50% reduction in drop-off between sign-up and first meaningful action.
+        </p>
+        <p>
+          <span class="badge good">Low-risk</span>
+          <span class="badge warn">Backend touch</span>
+          Behind feature flag <code>onboarding_v2</code>. No schema changes.
+        </p>
+      </section>
+
+      <section id="mockups">
+        <h2>Mockups</h2>
+        <div class="mockups">
+          <div class="mockup">
+            <div class="mockup-frame">
+              <div class="mock-bar short"></div>
+              <div class="mock-bar med"></div>
+              <div class="mock-bar long"></div>
+              <div class="mock-bar long"></div>
+              <div class="mock-bar btn"></div>
+            </div>
+            <h4>Welcome card</h4>
+            <p>Replaces modal. Sits at top of dashboard.</p>
+          </div>
+          <div class="mockup">
+            <div class="mockup-frame">
+              <div class="mock-bar med"></div>
+              <div class="mock-bar short"></div>
+              <div class="mock-bar long"></div>
+              <div class="mock-bar btn"></div>
+            </div>
+            <h4>Inline tooltip</h4>
+            <p>Surfaces at point of action.</p>
+          </div>
+          <div class="mockup">
+            <div class="mockup-frame">
+              <div class="mock-bar long"></div>
+              <div class="mock-bar med"></div>
+              <div class="mock-bar short"></div>
+              <div class="mock-bar btn"></div>
+            </div>
+            <h4>Progress checklist</h4>
+            <p>Persistent until dismissed.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="dataflow">
+        <h2>Data flow</h2>
+        <div class="flow">
+          <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" aria-label="Data flow diagram">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+              </marker>
+            </defs>
+            <g font-family="-apple-system, sans-serif" font-size="13" fill="currentColor" color="currentColor">
+              <rect x="20"  y="70" width="120" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="80" y="105" text-anchor="middle">Client</text>
+              <line x1="140" y1="100" x2="240" y2="100" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+              <text x="190" y="92" text-anchor="middle" font-size="11" opacity="0.7">GET /onboarding</text>
+              <rect x="240" y="70" width="140" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="310" y="105" text-anchor="middle">API gateway</text>
+              <line x1="380" y1="100" x2="480" y2="100" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+              <rect x="480" y="20" width="180" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="570" y="50" text-anchor="middle">Flag service</text>
+              <rect x="480" y="130" width="180" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="570" y="160" text-anchor="middle">Onboarding state store</text>
+              <line x1="380" y1="90" x2="480" y2="45" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+              <line x1="380" y1="110" x2="480" y2="155" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section id="api">
+        <h2>API changes</h2>
+        <p>New read-only endpoint that returns the user&apos;s current onboarding
+        state plus the next suggested action.</p>
+        <pre class="code">GET /api/v1/onboarding
+&rarr; {
+  "version": "v2",
+  "completed": ["signup", "first_login"],
+  "next": {
+    "kind": "tooltip",
+    "anchor": "sidebar.workspaces",
+    "copy": "Create your first workspace to invite teammates."
+  }
+}</pre>
+        <div class="code-annot">
+          State is server-authoritative so dismissals survive logouts.
+          Anchors are stable selector keys, not CSS selectors &mdash; the client maps
+          them to actual elements.
+        </div>
+      </section>
+
+      <section id="rollout">
+        <h2>Rollout</h2>
+        <ol>
+          <li>Ship behind <code>onboarding_v2</code>, disabled.</li>
+          <li>Internal dogfood (1 week).</li>
+          <li>10% rollout, watch activation funnel and ticket volume.</li>
+          <li>Ramp to 100% if activation +20% or flat, no regression on tickets.</li>
+        </ol>
+      </section>
+
+      <section id="risks">
+        <h2>Risks</h2>
+        <p>
+          <span class="badge warn">Medium</span> Anchor drift &mdash; if frontend renames
+          a sidebar key the server returns a stale anchor. Mitigation: add an
+          allow-list check at the API boundary.
+        </p>
+        <p>
+          <span class="badge good">Low</span> Performance &mdash; one extra request on
+          dashboard load. Cacheable for 60 s on the edge.
+        </p>
+      </section>
+    </main>
+
+    <aside class="sidebar">
+      <h4>Key decisions</h4>
+      <ul>
+        <li><strong>No modal.</strong> Modals tested poorly in v1.</li>
+        <li><strong>Server-authoritative state.</strong> Dismissals must survive logout.</li>
+        <li><strong>Anchor keys, not selectors.</strong> Decouples API from DOM.</li>
+        <li><strong>Cache 60 s on edge.</strong> Cheap and safe.</li>
+        <li><strong>Flag gated.</strong> One ring at a time.</li>
+      </ul>
+    </aside>
+
+  </div>
+</body>
+</html>

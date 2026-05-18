@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ticket triage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #faf9f5; --fg: #141413; --muted: #6e6c63; --card: #ffffff;
+      --border: #e8e6dc; --accent: #d97757; --tag: #e8e6dc;
+      --now:    #788c5d;
+      --next:   #6a9bcc;
+      --later:  #d97757;
+      --cut:    #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413; --fg: #faf9f5; --muted: #b0aea5; --card: #141413;
+        --border: #2a2925; --accent: #d97757; --tag: #2a2925;
+        --now:    #95b07a;
+        --next:   #8ab1d4;
+        --later:  #e89674;
+        --cut:    #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    h1, h2, h3, h4, h5, h6 { font-family: "Poppins", Arial, "Helvetica Neue", sans-serif; font-weight: 600; letter-spacing: -0.015em; }
+    .eyebrow, .cat-head .cat-tag, .badge, .col-head h2, .filehead, button { font-family: "Poppins", Arial, sans-serif; }
+    html, body { margin: 0; }
+    body {
+      font: 15px/1.55 "Lora", Georgia, "Times New Roman", serif;
+      color: var(--fg); background: var(--bg);
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    .back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 0.9rem; margin-bottom: 1rem; }
+    .back:hover { color: var(--fg); }
+    h1 { font-size: 1.7rem; margin: 0 0 0.3rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); margin: 0 0 1.5rem; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 0.6rem;
+      margin-bottom: 1.5rem; align-items: center;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font: 500 0.9rem -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+    button:hover { filter: brightness(1.08); }
+    .toolbar .spacer { flex: 1; }
+    .toolbar .count { color: var(--muted); font-size: 0.9rem; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    .column {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+    }
+    .column.drag-over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
+    .col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.25rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.6rem;
+    }
+    .col-head h2 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin: 0;
+      color: var(--muted);
+    }
+    .col-head .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.05rem 0.5rem;
+      border-radius: 999px;
+      background: var(--tag);
+      color: var(--muted);
+    }
+    .col-list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 50px; }
+    .ticket {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      cursor: grab;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .ticket:active { cursor: grabbing; }
+    .ticket.dragging { opacity: 0.5; }
+    .ticket:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); }
+    .ticket .id {
+      font: 0.72rem ui-monospace, "SF Mono", Menlo, monospace;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .ticket .title { font-weight: 500; margin-bottom: 0.35rem; }
+    .ticket .why {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .column[data-col="now"]   .col-head .pill { background: color-mix(in srgb, var(--now)   18%, transparent); color: var(--now); }
+    .column[data-col="next"]  .col-head .pill { background: color-mix(in srgb, var(--next)  18%, transparent); color: var(--next); }
+    .column[data-col="later"] .col-head .pill { background: color-mix(in srgb, var(--later) 18%, transparent); color: var(--later); }
+    .column[data-col="cut"]   .col-head .pill { background: color-mix(in srgb, var(--cut)   18%, transparent); color: var(--cut); }
+    .toast {
+      position: fixed;
+      bottom: 2rem; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--fg); color: var(--bg);
+      padding: 0.55rem 1rem; border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 900px) {
+      .board { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 540px) {
+      .board { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../index.html">&larr; Back to gallery</a>
+    <h1>Ticket triage</h1>
+    <p class="subtitle">Drag cards between columns. Copy the result as Markdown when done.</p>
+
+    <div class="toolbar">
+      <button id="copy">Copy as Markdown</button>
+      <button class="ghost" id="reset">Reset</button>
+      <span class="spacer"></span>
+      <span class="count" id="count"></span>
+    </div>
+
+    <div class="board" id="board">
+      <div class="column" data-col="now"><div class="col-head"><h2>Now</h2><span class="pill" data-pill="now">0</span></div><div class="col-list" data-list="now"></div></div>
+      <div class="column" data-col="next"><div class="col-head"><h2>Next</h2><span class="pill" data-pill="next">0</span></div><div class="col-list" data-list="next"></div></div>
+      <div class="column" data-col="later"><div class="col-head"><h2>Later</h2><span class="pill" data-pill="later">0</span></div><div class="col-list" data-list="later"></div></div>
+      <div class="column" data-col="cut"><div class="col-head"><h2>Cut</h2><span class="pill" data-pill="cut">0</span></div><div class="col-list" data-list="cut"></div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const seed = [
+      { id: "ENG-101", title: "Migrate auth to OIDC",                   col: "now",   why: "Unblocks SSO rollout." },
+      { id: "ENG-102", title: "Fix flaky checkout test",                col: "now",   why: "Costs us a deploy a week." },
+      { id: "ENG-103", title: "Add Slack webhook for build failures",  col: "next",  why: "Quick win." },
+      { id: "ENG-104", title: "Backfill nullable email column",         col: "next",  why: "Required before unique index." },
+      { id: "ENG-105", title: "Move logs to OTLP",                      col: "later", why: "Nice to have, no deadline." },
+      { id: "ENG-106", title: "Rewrite billing service in Go",          col: "later", why: "Big effort, modest payoff." },
+      { id: "ENG-107", title: "Refactor settings page",                 col: "later", why: "Tracked separately under design." },
+      { id: "ENG-108", title: "Add /me endpoint",                       col: "next",  why: "Frontend is blocked on this." },
+      { id: "ENG-109", title: "Investigate p99 query spike",            col: "now",   why: "Customer-visible latency." },
+      { id: "ENG-110", title: "Internationalize date picker",           col: "cut",   why: "Out of scope this quarter." },
+      { id: "ENG-111", title: "Delete legacy /v0 routes",               col: "cut",   why: "Nobody calls them; safe to remove next quarter." },
+      { id: "ENG-112", title: "Adopt Tailwind v4 across app",           col: "later", why: "Major upgrade, schedule with care." },
+    ];
+
+    let state = JSON.parse(JSON.stringify(seed));
+
+    function cardEl(t) {
+      const el = document.createElement("div");
+      el.className = "ticket";
+      el.draggable = true;
+      el.dataset.id = t.id;
+      el.innerHTML = `<div class="id">${t.id}</div><div class="title">${escapeHtml(t.title)}</div><div class="why">${escapeHtml(t.why)}</div>`;
+      el.addEventListener("dragstart", (e) => {
+        el.classList.add("dragging");
+        e.dataTransfer.setData("text/plain", t.id);
+        e.dataTransfer.effectAllowed = "move";
+      });
+      el.addEventListener("dragend", () => el.classList.remove("dragging"));
+      return el;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function render() {
+      for (const col of ["now", "next", "later", "cut"]) {
+        const list = document.querySelector(`[data-list="${col}"]`);
+        list.innerHTML = "";
+        const items = state.filter(t => t.col === col);
+        items.forEach(t => list.appendChild(cardEl(t)));
+        document.querySelector(`[data-pill="${col}"]`).textContent = items.length;
+      }
+      document.getElementById("count").textContent = `${state.length} tickets`;
+    }
+
+    document.querySelectorAll(".column").forEach(col => {
+      col.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        col.classList.add("drag-over");
+      });
+      col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+      col.addEventListener("drop", (e) => {
+        e.preventDefault();
+        col.classList.remove("drag-over");
+        const id = e.dataTransfer.getData("text/plain");
+        const target = col.dataset.col;
+        const t = state.find(x => x.id === id);
+        if (!t) return;
+        t.col = target;
+        // Move within array so order in column reflects drop order
+        state = state.filter(x => x.id !== id);
+        state.push(t);
+        render();
+      });
+    });
+
+    function toMarkdown() {
+      const groups = { now: "Now", next: "Next", later: "Later", cut: "Cut" };
+      let out = "# Triage\n\n";
+      for (const [k, label] of Object.entries(groups)) {
+        const items = state.filter(t => t.col === k);
+        out += `## ${label} (${items.length})\n\n`;
+        if (items.length === 0) {
+          out += "_(empty)_\n\n";
+          continue;
+        }
+        for (const t of items) {
+          out += `- **${t.id}** — ${t.title}\n  - _${t.why}_\n`;
+        }
+        out += "\n";
+      }
+      return out.trimEnd() + "\n";
+    }
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(toMarkdown());
+      const t = document.getElementById("toast");
+      t.classList.add("show");
+      clearTimeout(t._h);
+      t._h = setTimeout(() => t.classList.remove("show"), 1400);
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      state = JSON.parse(JSON.stringify(seed));
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
